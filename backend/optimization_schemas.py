@@ -1,9 +1,22 @@
+
+from typing import Annotated
+
 from pydantic import (
     BaseModel,
     Field,
     ConfigDict,
     model_validator,
 )
+
+
+PriceMinor = Annotated[
+    int,
+    Field(
+        gt=0,
+        le=10**9,
+        strict=True,
+    ),
+]
 
 
 class FinancialProfileInput(BaseModel):
@@ -39,8 +52,8 @@ class WishlistItemInput(BaseModel):
         max_length=150,
     )
 
-    price: int = Field(
-        gt=0, le=10**9, strict=True
+    price: PriceMinor = Field(
+        description="Reference price in minor currency units."
     )
 
     priority: int = Field(
@@ -51,11 +64,15 @@ class WishlistItemInput(BaseModel):
         ge=1, le=12, strict=True
     )
 
-    monthly_prices: list[
-        int
-    ] | None = Field(
+    monthly_prices: list[PriceMinor] | None = Field(
         default=None,
         max_length=12,
+        description=(
+            "Hypothetical monthly price trajectory used "
+            "for scenario simulation. These values are "
+            "not live prices or guaranteed forecasts. "
+            "If omitted, the reference price remains constant."
+        ),
     )
 
 
@@ -104,15 +121,8 @@ class OptimizationRequest(BaseModel):
 
                 if len(item.monthly_prices) != self.months:
                     raise ValueError(
-                        "Price history must match planning horizon."
-                    )
-
-                if any(
-                    price <= 0 or price > 10**9
-                    for price in item.monthly_prices
-                ):
-                    raise ValueError(
-                        "Monthly prices must be positive and bounded."
+                        "Monthly price scenario must match "
+                        "the planning horizon."
                     )
 
         return self
@@ -139,6 +149,22 @@ class OptimizationResponse(BaseModel):
     currency: str
     feasible: bool
     strategy: str
+
+    simulation: bool = True
+
+    assumptions: list[str] = Field(
+        default_factory=lambda: [
+            "Income, essential expenses and protected savings "
+            "remain constant throughout the planning horizon.",
+            "Prices are supplied scenario values or constant "
+            "reference prices, not live market predictions.",
+            "Purchase decisions use only prices revealed up "
+            "to each simulated decision period.",
+            "All monetary values are expressed in minor "
+            "currency units.",
+        ]
+    )
+
     monthly_available_budget_minor: int
 
     total_items: int

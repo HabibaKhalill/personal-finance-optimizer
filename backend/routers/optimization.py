@@ -1,10 +1,12 @@
+
 from time import perf_counter
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from optimizer import (
     FinancialProfile,
     WishlistItem,
+    OptimizationSolverError,
 )
 
 from rolling_optimizer_v3 import rolling_optimize
@@ -26,6 +28,25 @@ router = APIRouter(
 @router.post(
     "/plan",
     response_model=OptimizationResponse,
+    summary="Simulate a purchase optimization scenario",
+    description=(
+        "Runs a rolling-horizon purchase simulation "
+        "under supplied financial and price assumptions. "
+        "Results are not live price predictions or "
+        "guaranteed future purchase recommendations."
+    ),
+    responses={
+        503: {
+            "description": (
+                "Solver could not determine a solution."
+            )
+        },
+        500: {
+            "description": (
+                "Internal optimization solver error."
+            )
+        },
+    },
 )
 def create_purchase_plan(
     payload: OptimizationRequest,
@@ -44,11 +65,31 @@ def create_purchase_plan(
 
     start = perf_counter()
 
-    schedule = rolling_optimize(
-        profile,
-        wishlist,
-        payload.months,
-    )
+    try:
+        schedule = rolling_optimize(
+            profile,
+            wishlist,
+            payload.months,
+        )
+
+    except OptimizationSolverError as exc:
+
+        if exc.status == "UNKNOWN":
+
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "The solver could not determine "
+                    "a solution within its configured "
+                    "limits. Financial infeasibility "
+                    "has not been established."
+                ),
+            ) from exc
+
+        raise HTTPException(
+            status_code=500,
+            detail="Internal optimization solver error.",
+        ) from exc
 
     runtime_ms = (
         perf_counter() - start

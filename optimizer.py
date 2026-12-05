@@ -7,6 +7,16 @@ from ortools.sat.python import cp_model
 SOLVER_STATISTICS = Counter()
 
 
+class OptimizationSolverError(RuntimeError):
+
+    def __init__(self, status):
+        self.status = status
+
+        super().__init__(
+            f"Optimization solver returned {status}."
+        )
+
+
 def reset_solver_statistics():
     SOLVER_STATISTICS.clear()
 
@@ -145,11 +155,21 @@ def optimize_purchases(profile, wishlist, months=6):
     SOLVER_STATISTICS["total_calls"] += 1
     SOLVER_STATISTICS[status_name] += 1
 
+    # Only return None for proven infeasibility.
+
+    if status == cp_model.INFEASIBLE:
+        return None
+
+    # Do not confuse inconclusive solver outcomes
+    # with mathematical infeasibility.
+
     if status not in (
         cp_model.OPTIMAL,
         cp_model.FEASIBLE
     ):
-        return None
+        raise OptimizationSolverError(
+            status_name
+        )
 
     # Extract the purchase schedule.
 
