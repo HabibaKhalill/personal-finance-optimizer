@@ -1,3 +1,6 @@
+
+import anyio
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -28,13 +31,18 @@ class Base(DeclarativeBase):
     pass
 
 
-def get_db():
+async def get_db():
     db = SessionLocal()
 
     try:
         yield db
+
     finally:
-        db.close()
+        with anyio.CancelScope(shield=True):
+            await anyio.to_thread.run_sync(
+                db.close,
+                limiter=anyio.CapacityLimiter(1),
+            )
 
 
 def check_database_connection():

@@ -11,3 +11,4 @@ data/raw/
 data/processed/
 .coverage
 htmlcov/
+http_benchmark_profiles.json

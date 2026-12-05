@@ -1,16 +1,14 @@
+
 from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    Depends,
     HTTPException,
 )
 
 from pydantic import AwareDatetime
 
-from sqlalchemy.orm import Session
-
-from backend.database import get_db
+from backend.database import SessionLocal
 
 from backend.api_schemas import (
     FinancialSummaryResponse,
@@ -33,23 +31,28 @@ router = APIRouter(
 
 def execute_analytics(
     function,
-    db,
+    response_model,
     user_id,
     start_date,
     end_date,
 ):
-
     try:
+        with SessionLocal() as db:
+            results = function(
+                db,
+                user_id,
+                start_date,
+                end_date,
+            )
 
-        return function(
-            db,
-            user_id,
-            start_date,
-            end_date,
-        )
+            validated_results = [
+                response_model.model_validate(result)
+                for result in results
+            ]
+
+        return validated_results
 
     except ValueError as exc:
-
         raise HTTPException(
             status_code=422,
             detail=str(exc),
@@ -66,12 +69,10 @@ def financial_summary(
     user_id: UUID,
     start_date: AwareDatetime,
     end_date: AwareDatetime,
-    db: Session = Depends(get_db),
 ):
-
     return execute_analytics(
         get_financial_summary,
-        db,
+        FinancialSummaryResponse,
         user_id,
         start_date,
         end_date,
@@ -88,12 +89,10 @@ def category_breakdown(
     user_id: UUID,
     start_date: AwareDatetime,
     end_date: AwareDatetime,
-    db: Session = Depends(get_db),
 ):
-
     return execute_analytics(
         get_category_breakdown,
-        db,
+        CategoryBreakdownResponse,
         user_id,
         start_date,
         end_date,
@@ -110,12 +109,10 @@ def monthly_cash_flow(
     user_id: UUID,
     start_date: AwareDatetime,
     end_date: AwareDatetime,
-    db: Session = Depends(get_db),
 ):
-
     return execute_analytics(
         get_monthly_cash_flow,
-        db,
+        MonthlyCashFlowResponse,
         user_id,
         start_date,
         end_date,

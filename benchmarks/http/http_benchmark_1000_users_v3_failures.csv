@@ -1,0 +1,7 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,GET /analytics/monthly,HTTPError('500 Server Error: Internal Server Error for url: GET /analytics/monthly'),41,2026-12-05T13:27:26Z,2026-12-05T13:28:27Z
+POST,POST /transactions/batch [replay],CatchResponseError('Unexpected status: 500'),26,2026-12-05T13:27:26Z,2026-12-05T13:28:27Z
+GET,GET /analytics/categories,HTTPError('500 Server Error: Internal Server Error for url: GET /analytics/categories'),39,2026-12-05T13:27:26Z,2026-12-05T13:28:27Z
+GET,GET /analytics/summary,HTTPError('500 Server Error: Internal Server Error for url: GET /analytics/summary'),97,2026-12-05T13:27:26Z,2026-12-05T13:28:27Z
+POST,POST /transactions/batch,CatchResponseError('Unexpected status: 500'),220,2026-12-05T13:27:26Z,2026-12-05T13:28:27Z
+GET,GET /transactions,HTTPError('500 Server Error: Internal Server Error for url: GET /transactions'),74,2026-12-05T13:27:26Z,2026-12-05T13:28:27Z

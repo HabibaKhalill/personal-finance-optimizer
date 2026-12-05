@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,9 +13,9 @@ class Settings(BaseSettings):
 
     database_url: str
 
-    database_pool_size: int = 10
-    database_max_overflow: int = 20
-    database_pool_timeout: int = 30
+    database_pool_size: int = 40
+    database_max_overflow: int = 0
+    database_pool_timeout: int = 5
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

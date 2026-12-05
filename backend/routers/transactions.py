@@ -1,8 +1,8 @@
+
 from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    Depends,
     HTTPException,
     Query,
     Response,
@@ -10,9 +10,8 @@ from fastapi import (
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
-from backend.database import get_db
+from backend.database import SessionLocal
 from backend.models import Transaction
 
 from backend.schemas import (
@@ -28,9 +27,7 @@ from backend.services.transactions import (
     IdempotencyConflictError,
 )
 
-from backend.services.bulk_ingestion import (
-    ingest_bulk,
-)
+from backend.services.bulk_ingestion import ingest_bulk
 
 
 router = APIRouter(
@@ -55,17 +52,17 @@ router = APIRouter(
 def create_transaction(
     payload: TransactionCreate,
     response: Response,
-    db: Session = Depends(get_db),
 ):
-
     try:
+        with SessionLocal.begin() as db:
+            result = ingest_transaction(
+                db,
+                payload,
+            )
 
-        result = ingest_transaction(
-            db,
-            payload,
-        )
-
-        db.commit()
+            result = TransactionResult.model_validate(
+                result
+            )
 
         response.status_code = (
             201 if result.created else 200
@@ -74,18 +71,12 @@ def create_transaction(
         return result
 
     except IdempotencyConflictError as exc:
-
-        db.rollback()
-
         raise HTTPException(
             status_code=409,
             detail=str(exc),
         ) from exc
 
     except IntegrityError as exc:
-
-        db.rollback()
-
         raise HTTPException(
             status_code=409,
             detail="Transaction violates database constraints.",
@@ -98,33 +89,27 @@ def create_transaction(
 )
 def create_transaction_batch(
     payload: TransactionBatchCreate,
-    db: Session = Depends(get_db),
 ):
-
     try:
+        with SessionLocal.begin() as db:
+            result = ingest_bulk(
+                db,
+                payload.transactions,
+            )
 
-        result = ingest_bulk(
-            db,
-            payload.transactions,
-        )
-
-        db.commit()
+            result = TransactionBatchResult.model_validate(
+                result
+            )
 
         return result
 
     except IdempotencyConflictError as exc:
-
-        db.rollback()
-
         raise HTTPException(
             status_code=409,
             detail=str(exc),
         ) from exc
 
     except IntegrityError as exc:
-
-        db.rollback()
-
         raise HTTPException(
             status_code=409,
             detail="Batch violates database constraints.",
@@ -147,15 +132,12 @@ def list_transactions(
         default=0,
         ge=0,
     ),
-    db: Session = Depends(get_db),
 ):
-
     statement = select(Transaction).where(
         Transaction.user_id == user_id
     )
 
     if account_id is not None:
-
         statement = statement.where(
             Transaction.account_id == account_id
         )
@@ -170,6 +152,14 @@ def list_transactions(
         .offset(offset)
     )
 
-    return db.execute(
-        statement
-    ).scalars().all()
+    with SessionLocal() as db:
+        transactions = db.execute(
+            statement
+        ).scalars().all()
+
+        results = [
+            TransactionResponse.model_validate(transaction)
+            for transaction in transactions
+        ]
+
+    return results
