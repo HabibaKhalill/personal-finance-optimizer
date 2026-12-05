@@ -1,0 +1,92 @@
+{
+    "seed": 42,
+    "profiles": 1,
+    "horizon_weeks": 26,
+    "wishlist_items": 6,
+    "historical_price_observations": 156,
+    "unique_store_product_series_sampled": 6,
+    "historical_start_dates": 26,
+    "strategies": {
+        "immediate": {
+            "feasible_profiles": 1,
+            "total_cost_cents": 744,
+            "items_purchased": 3,
+            "priority_score": 4,
+            "constraint_violations": 0,
+            "runtime_seconds": 2.1417043171823025e-05,
+            "completion_rate": 50.0,
+            "priority_achievement": 26.67,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 0.021
+        },
+        "priority": {
+            "feasible_profiles": 1,
+            "total_cost_cents": 744,
+            "items_purchased": 3,
+            "priority_score": 4,
+            "constraint_violations": 0,
+            "runtime_seconds": 2.2083986550569534e-05,
+            "completion_rate": 50.0,
+            "priority_achievement": 26.67,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 0.022
+        },
+        "discount": {
+            "feasible_profiles": 1,
+            "total_cost_cents": 1689,
+            "items_purchased": 5,
+            "priority_score": 14,
+            "constraint_violations": 0,
+            "runtime_seconds": 1.6292091459035873e-05,
+            "completion_rate": 83.33,
+            "priority_achievement": 93.33,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 0.016
+        },
+        "finpilot_rolling": {
+            "feasible_profiles": 1,
+            "total_cost_cents": 1689,
+            "items_purchased": 5,
+            "priority_score": 14,
+            "constraint_violations": 0,
+            "runtime_seconds": 0.09610450000036508,
+            "completion_rate": 83.33,
+            "priority_achievement": 93.33,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 96.105
+        },
+        "finpilot_oracle": {
+            "feasible_profiles": 1,
+            "total_cost_cents": 1689,
+            "items_purchased": 5,
+            "priority_score": 14,
+            "constraint_violations": 0,
+            "runtime_seconds": 0.004695166950114071,
+            "completion_rate": 83.33,
+            "priority_achievement": 93.33,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 4.695
+        }
+    },
+    "matched_comparisons": {
+        "immediate": {
+            "profiles": 0,
+            "baseline_cost_cents": 0,
+            "finpilot_cost_cents": 0,
+            "cost_reduction_percent": null
+        },
+        "priority": {
+            "profiles": 0,
+            "baseline_cost_cents": 0,
+            "finpilot_cost_cents": 0,
+            "cost_reduction_percent": null
+        },
+        "discount": {
+            "profiles": 1,
+            "baseline_cost_cents": 1689,
+            "finpilot_cost_cents": 1689,
+            "cost_reduction_percent": 0.0
+        }
+    },
+    "total_runtime_seconds": 1.821
+}

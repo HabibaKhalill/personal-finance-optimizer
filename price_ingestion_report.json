@@ -1,0 +1,21 @@
+{
+    "original_records": 6841121,
+    "processed_records": 6841121,
+    "invalid_records_removed": 0,
+    "duplicate_records_removed": 0,
+    "unmatched_calendar_records": 0,
+    "unique_products": 3049,
+    "unique_stores": 10,
+    "unique_price_series": 30490,
+    "first_date": "2011-01-29",
+    "last_date": "2016-06-18",
+    "minimum_price_usd": 0.01,
+    "maximum_price_usd": 107.32,
+    "average_price_usd": 4.41,
+    "raw_size_mb": 193.97,
+    "processed_size_mb": 1.91,
+    "compression_ratio": 101.78,
+    "storage_reduction_percent": 99.02,
+    "runtime_seconds": 1.868,
+    "records_per_second": 3662367
+}

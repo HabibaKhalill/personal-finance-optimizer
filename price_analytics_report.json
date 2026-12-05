@@ -1,0 +1,16 @@
+{
+    "price_observations_analyzed": 6841121,
+    "product_price_series": 30490,
+    "price_change_events": 78815,
+    "discount_events": 17044,
+    "price_increases": 45212,
+    "small_price_decreases": 16559,
+    "unchanged_observations": 6731816,
+    "observation_gaps": 0,
+    "discount_threshold_percent": 10.0,
+    "average_discount_percent": 27.33,
+    "maximum_discount_percent": 99.89,
+    "series_with_discounts": 9266,
+    "runtime_seconds": 0.683,
+    "records_per_second": 10015997
+}

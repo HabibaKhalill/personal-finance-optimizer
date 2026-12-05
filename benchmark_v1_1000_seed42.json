@@ -1,0 +1,89 @@
+{
+    "profiles": 1000,
+    "wishlist_items": 9917,
+    "price_observations": 59502,
+    "seed": 42,
+    "total_runtime_seconds": 18.80669899994973,
+    "strategies": {
+        "immediate": {
+            "feasible_profiles": 1000,
+            "total_cost": 3079582,
+            "items_purchased": 7913,
+            "priority_score": 23785,
+            "constraint_violations": 0,
+            "runtime": 0.013990592677146196,
+            "completion_rate": 79.79227588988606,
+            "priority_achievement": 80.1354401805869,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 0.013990592677146196
+        },
+        "priority": {
+            "feasible_profiles": 1000,
+            "total_cost": 3161425,
+            "items_purchased": 8095,
+            "priority_score": 25514,
+            "constraint_violations": 0,
+            "runtime": 0.013824936002492905,
+            "completion_rate": 81.6275083190481,
+            "priority_achievement": 85.96071560931236,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 0.013824936002492905
+        },
+        "discount": {
+            "feasible_profiles": 1000,
+            "total_cost": 3246244,
+            "items_purchased": 8628,
+            "priority_score": 25794,
+            "constraint_violations": 0,
+            "runtime": 0.012847214937210083,
+            "completion_rate": 87.0021175758798,
+            "priority_achievement": 86.90408005121121,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 0.012847214937210083
+        },
+        "finpilot_rolling": {
+            "feasible_profiles": 1000,
+            "total_cost": 3357836,
+            "items_purchased": 8850,
+            "priority_score": 27185,
+            "constraint_violations": 0,
+            "runtime": 14.76654698397033,
+            "completion_rate": 89.24069779167087,
+            "priority_achievement": 91.5905798322159,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 14.76654698397033
+        },
+        "finpilot_oracle": {
+            "feasible_profiles": 1000,
+            "total_cost": 3310359,
+            "items_purchased": 8923,
+            "priority_score": 27480,
+            "constraint_violations": 0,
+            "runtime": 3.911003076704219,
+            "completion_rate": 89.97680750226883,
+            "priority_achievement": 92.58448165493076,
+            "feasibility_rate": 100.0,
+            "average_runtime_ms": 3.911003076704219
+        }
+    },
+    "matched_comparisons": {
+        "immediate": {
+            "matched_profiles": 313,
+            "baseline_cost": 936965,
+            "finpilot_cost": 872894,
+            "cost_reduction_percent": 6.83814229987246
+        },
+        "priority": {
+            "matched_profiles": 395,
+            "baseline_cost": 1239950,
+            "finpilot_cost": 1162954,
+            "cost_reduction_percent": 6.209605226017178
+        },
+        "discount": {
+            "matched_profiles": 627,
+            "baseline_cost": 2100137,
+            "finpilot_cost": 2130308,
+            "cost_reduction_percent": -1.4366205633251545
+        }
+    }
+}
