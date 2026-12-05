@@ -16,6 +16,7 @@ from backend.routers import (
     transactions,
     analytics,
     optimization,
+    personalized,
 )
 
 
@@ -71,6 +72,11 @@ app.include_router(
 
 app.include_router(
     optimization.router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    personalized.router,
     prefix="/api/v1",
 )
 
