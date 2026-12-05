@@ -1,0 +1,30 @@
+{
+    "strategy": "bulk",
+    "seed": 42,
+    "requested_transactions": 10000,
+    "profiles": 100,
+    "batch_size": 1000,
+    "batches": 10,
+    "inserted_transactions": 10000,
+    "duplicates_during_initial_load": 0,
+    "stored_records": 10000,
+    "duplicate_key_groups": 0,
+    "generation_seconds": 0.01810600096359849,
+    "ingestion_seconds": 0.870747126173228,
+    "generation_and_ingestion_seconds": 0.8889075830811635,
+    "ingestion_records_per_second": 11484.390472751997,
+    "end_to_end_records_per_second": 11249.763406604812,
+    "average_batch_latency_ms": 87.0747126173228,
+    "p50_batch_latency_ms": 83.87870900332928,
+    "p95_batch_latency_ms": 105.91629100963473,
+    "p99_batch_latency_ms": 105.91629100963473,
+    "replay_records": 1000,
+    "replay_inserted": 0,
+    "replay_duplicates": 1000,
+    "replay_seconds": 0.09102258295752108,
+    "environment": {
+        "platform": "macOS-26.3-arm64-arm-64bit-Mach-O",
+        "architecture": "arm64",
+        "python_version": "3.14.3"
+    }
+}
