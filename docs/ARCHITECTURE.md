@@ -18,7 +18,7 @@ and supporting future service extraction.
 flowchart TB
     Client[API Client] --> API[FastAPI REST API]
 
-    subgraph Application Layer
+    subgraph App["Application Layer"]
         API --> Resources[Resource Management]
         API --> Transactions[Transaction Service]
         API --> Analytics[Financial Analytics]
@@ -27,21 +27,21 @@ flowchart TB
         Profiles --> Optimization
     end
 
-    subgraph Persistence Layer
+    subgraph Persistence["Persistence Layer"]
         Resources --> ORM[SQLAlchemy]
         Transactions --> ORM
         Analytics --> ORM
         ORM --> DB[(PostgreSQL)]
     end
 
-    subgraph Optimization Engine
+    subgraph Optimizer["Optimization Engine"]
         Optimization --> Rolling[Rolling-Horizon Controller]
         Rolling --> Forecast[Price Estimation]
         Rolling --> Solver[OR-Tools CP-SAT]
         Solver --> Schedule[Purchase Schedule]
     end
 
-    subgraph Offline Price Intelligence
+    subgraph PricePipeline["Offline Price Pipeline"]
         M5[M5 Retail Dataset] --> Ingestion[Polars Ingestion]
         Ingestion --> Parquet[(Parquet Storage)]
         Parquet --> Events[Price Event Analytics]
@@ -309,8 +309,13 @@ financial forecasting model.
 
 For each wishlist item i and decision period t:
 
-    x[i,t] = 1 if item i is purchased in period t
-    x[i,t] = 0 otherwise
+$$
+x_{i,t} =
+\begin{cases}
+1 & \text{if item } i \text{ is purchased in period } t, \\
+0 & \text{otherwise.}
+\end{cases}
+$$
 
 ### Financial Parameters
 
@@ -326,22 +331,31 @@ Let:
 
 Available periodic purchasing capacity:
 
-    A = I - E - S
+$$
+A = I - E - S
+$$
 
 ### Constraints
 
 Each item may be purchased at most once:
 
-    sum_t x[i,t] <= 1
+$$
+\sum_t x_{i,t} \leq 1
+$$
 
 Purchases cannot occur after their deadlines:
 
-    x[i,t] = 0 for t > D[i]
+$$
+x_{i,t} = 0 \quad \text{for } t > D_i
+$$
 
 Cumulative spending must remain within available funds
 at every decision period k:
 
-    sum_i sum_(t<=k) P[i,t] * x[i,t] <= B0 + k*A
+$$
+\sum_i \sum_{t \leq k} P_{i,t} x_{i,t}
+\leq B_0 + kA
+$$
 
 These constraints protect the designated savings allocation
 and prevent a negative available purchasing balance.
@@ -350,16 +364,22 @@ and prevent a negative available purchasing balance.
 
 The primary objective is to maximize purchase priority:
 
-    maximize sum_i sum_t W[i] * x[i,t]
+$$
+\max \sum_i \sum_t W_i x_{i,t}
+$$
 
 The secondary objective is to minimize total purchase cost:
 
-    minimize sum_i sum_t P[i,t] * x[i,t]
+$$
+\min \sum_i \sum_t P_{i,t} x_{i,t}
+$$
 
 The implementation combines both objectives using a
 lexicographic-equivalent weighted objective:
 
-    maximize M * total_priority - total_cost
+$$
+\max \; M \cdot \text{total priority} - \text{total cost}
+$$
 
 where M is greater than the maximum possible purchase cost.
 
@@ -427,9 +447,13 @@ observed historical prices and a reference-price prior.
 It recursively estimates the expected value of waiting
 for additional purchase opportunities:
 
-    V1 = E[P]
+$$
+V_1 = \mathbb{E}[P]
+$$
 
-    Vn = E[min(P, V(n-1))]
+$$
+V_n = \mathbb{E}[\min(P, V_{n-1})]
+$$
 
 The resulting estimates are used as future price inputs
 to the joint constraint optimizer.

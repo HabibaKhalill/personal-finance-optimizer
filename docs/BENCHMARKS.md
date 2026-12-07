@@ -381,8 +381,8 @@ relative to simpler purchasing strategies.
 | Immediate | Purchases affordable items in wishlist order |
 | Priority | Prioritizes higher-priority affordable items |
 | Discount | Purchases at qualifying discounts or deadlines |
-| FinPilot Rolling | Reoptimizes using currently available information |
-| FinPilot Oracle | Optimizes with complete future price knowledge |
+| Rolling strategy | Reoptimizes using currently available information |
+| Perfect-foresight oracle | Optimizes with complete future price knowledge |
 
 All strategies operate under the same scenario-specific
 financial constraints and purchase deadlines.
@@ -406,13 +406,17 @@ Feasibility rate:
 
 Relative priority improvement:
 
-    (Rolling strategy priority - Baseline priority)
-    / Baseline priority
+$$
+\frac{\text{Rolling strategy priority} - \text{Baseline priority}}
+{\text{Baseline priority}}
+$$
 
 Matched cost reduction:
 
-    (Baseline cost - Rolling strategy cost)
-    / Baseline cost
+$$
+\frac{\text{Baseline cost} - \text{Rolling strategy cost}}
+{\text{Baseline cost}}
+$$
 
 Cost comparisons are restricted to scenarios in which
 both strategies purchased identical nonempty item sets.
@@ -452,7 +456,7 @@ synthetic price-generation process.
 | Immediate | 79,434 | 79.40% | 79.32% |
 | Priority | 81,076 | 81.04% | 85.37% |
 | Discount | 86,339 | 86.30% | 86.27% |
-| FinPilot V3 | 88,744 | 88.70% | 91.26% |
+| Rolling V3 | 88,744 | 88.70% | 91.26% |
 | Oracle | 89,432 | 89.39% | 92.02% |
 
 ### Relative Improvements
@@ -576,7 +580,7 @@ Historical scenario start dates range from 2014 to 2015.
 | Immediate | 69.77% | 69.83% |
 | Priority | 70.42% | 72.96% |
 | Discount | 80.20% | 80.13% |
-| FinPilot V4 | 80.55% | 85.34% |
+| Rolling V4 | 80.55% | 85.34% |
 | Oracle | 80.91% | 85.58% |
 
 Relative aggregate priority improvement:
@@ -648,7 +652,7 @@ backtest period.
 | Immediate | 69.48% | 69.50% |
 | Priority | 70.26% | 73.03% |
 | Discount | 80.09% | 80.24% |
-| FinPilot V4 | 80.31% | 85.29% |
+| Rolling V4 | 80.31% | 85.29% |
 | Oracle | 80.63% | 85.57% |
 
 ### Validation Findings
@@ -678,18 +682,20 @@ consistent purchase cost savings.
 | Simulated financial profiles | 2,000 |
 | Wishlist items | 20,066 |
 | Sampled historical price observations | 521,716 |
-| FinPilot purchases | 16,139 |
-| FinPilot aggregate priority score | 51,324 |
+| Rolling strategy purchases | 16,139 |
+| Rolling strategy aggregate priority score | 51,324 |
 | Oracle aggregate priority score | 51,482 |
 | Oracle priority achieved | 99.69% |
 | Rolling solver calls | 52,000 |
 | Proven optimal rolling subproblems | 52,000 |
 | Oracle solver calls | 2,000 |
-| Observed FinPilot constraint violations | 0 |
+| Observed rolling strategy constraint violations | 0 |
 
 The oracle comparison uses aggregate priority scores:
 
-    51,324 / 51,482 = approximately 99.69%
+$$
+\frac{51{,}324}{51{,}482} \approx 99.69\%
+$$
 
 The historical evaluation demonstrates that the rolling
 strategy approached the offline oracle's priority score

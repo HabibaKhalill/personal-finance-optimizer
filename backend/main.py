@@ -23,7 +23,7 @@ from backend.routers import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    print("Starting FinPilot API...")
+    print("Starting API...")
 
     if not check_database_connection():
 
@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI):
 
         engine.dispose()
 
-        print("FinPilot API stopped.")
+        print("API stopped.")
 
 
 app = FastAPI(
