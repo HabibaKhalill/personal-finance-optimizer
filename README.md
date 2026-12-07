@@ -1,130 +1,67 @@
+# Personal Finance and Purchase Optimization
 
-# FinPilot
+A financial analytics backend and constraint-based purchase optimization system built with Python, FastAPI, PostgreSQL, and Google OR-Tools. It combines reliable transaction processing, historical retail price analysis, and rolling-horizon optimization to evaluate purchase decisions under financial constraints.
 
-### Predictive Financial Intelligence & Purchase Optimization Platform
+## Benchmark Summary
 
-FinPilot is a financial intelligence backend that combines
-transaction processing, historical price analytics, and
-constraint-based purchase optimization to help users evaluate
-what they can afford, what to prioritize, and when to purchase.
+- 1 million synthetic transactions ingested at approximately 11,367 records/sec.
+- Bulk ingestion achieved 6.02x the throughput of individual insertion in the measured comparison.
+- A local HTTP test used 1,000 simulated concurrent users and measured approximately 820 requests/sec.
+- The final HTTP load test recorded zero failed requests across 98,567 requests.
+- The historical price pipeline processed 6.84 million retail price observations.
+- 13,000 simulated financial profiles were evaluated across the reported synthetic and historical optimization experiments.
+- Rolling V4 achieved 99.69% of the perfect-foresight oracle's aggregate priority score across the reported historical evaluations.
+- The automated test suite contains 149 passing tests.
 
-Rather than treating budgeting and purchasing as independent
-problems, FinPilot models purchase decisions jointly across
-multiple periods, balancing financial constraints, savings
-targets, product priorities, deadlines, and changing prices.
+These are local measurements, not production capacity claims. Database ingestion records/sec measures database writes and commits; HTTP requests/sec measures a separate API workload. Synthetic experiments use generated financial profiles and, for the synthetic optimization evaluation, generated price trajectories. Historical-price experiments use real M5 price observations with simulated financial profiles. See [Benchmark Methodology](docs/BENCHMARKS.md) for experimental details and qualifications.
 
-## Performance Highlights
+## Project Scope
 
-| Metric | Benchmark Result |
-|---|---:|
-| Synthetic transactions processed | 1,000,000 |
-| Transaction ingestion throughput | 11,366 records/sec |
-| Bulk ingestion speedup | 6.02x |
-| Database batch latency (p95) | 98.19 ms |
-| Concurrent simulated HTTP users | 1,000 |
-| HTTP throughput | 820 requests/sec |
-| HTTP requests completed | 98,567 |
-| HTTP request failures in final load test | 0 |
-| Historical retail price observations processed | 6,841,121 |
-| Store-product price series | 30,490 |
-| Historical price storage reduction | 99.02% |
-| Synthetic optimization scenarios | 11,000 |
-| Historical-price optimization scenarios | 2,000 |
-| Historical priority achievement vs oracle | 99.69% |
-| Observed optimization constraint violations | 0 |
+The project combines a PostgreSQL-backed financial ledger, SQL-based analytics, a constraint optimizer, and an offline historical price analysis pipeline. It is intended for local experimentation and technical evaluation. It does not retrieve bank data or live retailer prices.
 
-All performance results are from controlled local benchmarks.
-Financial profiles and transaction workloads are synthetic.
-Historical-price experiments use real retail price observations.
+## Implementation
 
-See [Benchmark Methodology](docs/BENCHMARKS.md) for experimental
-design, baseline comparisons, reproducibility instructions,
-and limitations.
+### Transaction processing
 
-## Motivation
+Transactions use integer minor currency units, such as 1050 for GBP 10.50. PostgreSQL constraints enforce positive transaction amounts, valid transaction types, account and category ownership, and uniqueness of external transaction identifiers per account.
 
-Traditional budgeting tools primarily explain past spending.
-FinPilot explores how financial data can also support future
-purchase decisions.
+Individual and bulk ingestion support idempotent replays. An identical replay returns the existing transaction; reuse of an identifier with conflicting financial data is rejected. Bulk ingestion uses PostgreSQL multi-row insertion and conflict handling.
 
-The system addresses questions such as:
+### Financial analytics
 
-- Can I afford multiple planned purchases without compromising
-  my savings targets?
-- Which purchases should take priority when funds are limited?
-- How could changing prices affect my purchase schedule?
-- How can historical spending inform future purchasing capacity?
-- Can financial constraints be enforced automatically throughout
-  a multi-period purchase simulation?
+SQL queries calculate income, expenses, net cash flow, savings rate, category spending, and monthly trends. Results are grouped by currency; amounts in different currencies are not combined. Personalized optimization estimates monthly income and expenses from a selected transaction history period. Protected savings and current balance are provided separately as request inputs.
 
-## Core Features
+### Purchase optimization
 
-### 1. Financial Transaction Engine
+The optimizer uses Google OR-Tools CP-SAT to select whether and when each wishlist item is purchased. Its primary objective is to maximize total purchase priority; its secondary objective is to minimize purchase cost. The priority weight is selected so that priority dominates cost in the objective.
 
-- Individual and bulk transaction ingestion.
-- PostgreSQL-backed financial ledger.
-- Atomic batch processing.
-- Idempotent transaction submission.
-- Duplicate detection and conflicting replay rejection.
-- Database-enforced account and category ownership.
-- Indexed transaction retrieval.
-- Integer-based monetary representation.
-- Currency-separated financial analytics.
+Constraints limit each item to one purchase, prohibit purchases after their deadlines, and require cumulative spending through each period to remain within the initial balance plus accumulated monthly disposable income. Monthly disposable income is income minus essential expenses and protected savings.
 
-### 2. Financial Intelligence
+For item \(i\) and period \(t\), let \(x_{i,t}\) be a binary purchase decision, \(p_i\) its priority, and \(c_{i,t}\) its price. The model maximizes
 
-- Income and expense aggregation.
-- Net cash flow and savings-rate calculation.
-- Expense category breakdown.
-- Monthly financial trends.
-- Historical financial profile estimation.
-- Personalized optimization using recorded financial activity.
+\[
+W \sum_{i,t} p_i x_{i,t} - \sum_{i,t} c_{i,t} x_{i,t},
+\]
 
-### 3. Historical Price Intelligence
+where \(W\) exceeds the maximum possible total cost. For each item, \(\sum_t x_{i,t} \leq 1\); decisions after its deadline are fixed to zero. For every period \(m\), cumulative spending is constrained by
 
-Processes historical retail pricing data from the M5 dataset.
+\[
+\sum_i \sum_{t \leq m} c_{i,t} x_{i,t}
+\leq B_0 + mA,
+\]
 
-- Large-scale columnar data ingestion using Polars.
-- Data validation and duplicate detection.
-- Store-product price time series.
-- Price increase and decrease detection.
-- Discount-like price movement identification.
-- Historical price volatility statistics.
-- Compressed Parquet storage.
+where \(B_0\) is the initial balance and \(A\) is monthly disposable income.
 
-### 4. Smart Purchase Optimization
+The API accepts a constant reference price or a hypothetical monthly price trajectory. These are scenario inputs, not live prices or guaranteed forecasts.
 
-A multi-period constraint optimization engine built with
-Google OR-Tools CP-SAT.
+### Rolling-horizon strategies
 
-The optimizer considers:
+The rolling optimizer makes decisions period by period using price observations available up to the current simulated period. It passes a forecasted remaining horizon to CP-SAT and executes only the current-period decisions.
 
-- Available income.
-- Essential expenses.
-- Protected savings.
-- Existing available balance.
-- Purchase priorities.
-- Purchase deadlines.
-- Changing product prices.
-- Competition between multiple wishlist items.
+- **V3** estimates future prices from a prior based on the first observed price and a set of price ratios, combined with prices observed so far. It is optimal-stopping-inspired, not a trained forecasting model.
+- **V4** assumes the latest observed price persists throughout the remaining horizon. This simpler assumption was evaluated against historical price trajectories.
 
-Its primary objective is to maximize total purchase priority.
-Its secondary objective is to minimize purchase cost.
-
-### 5. Rolling-Horizon Decision Engine
-
-FinPilot evaluates purchasing decisions sequentially, using
-only price observations available at each simulated decision
-period.
-
-Two evaluated approaches are retained:
-
-- V3: Optimal-stopping-inspired price estimation.
-- V4: Persistence-based price estimation for historical
-  retail price experiments.
-
-A perfect-foresight oracle provides an offline comparison
-benchmark rather than a deployable forecasting strategy.
+The perfect-foresight oracle is an offline upper-bound comparison when its optimization problem is solved to optimality. It has access to the full price trajectory and is not a deployable online strategy. Optimality of individual CP-SAT subproblems does not imply globally optimal online decisions.
 
 ## System Architecture
 
@@ -154,20 +91,17 @@ flowchart TD
     P --> H
 ```
 
-The historical price pipeline is an offline analytical and
-backtesting component. It is not a live retailer integration.
+The historical price pipeline is an offline analytics and backtesting component, not a live retailer integration. See [System Architecture](docs/ARCHITECTURE.md) for component responsibilities, database design, and engineering decisions.
 
-See [System Architecture](docs/ARCHITECTURE.md) for component
-responsibilities and design decisions.
+## Optimization Evaluations
 
-## Optimization Results
+Financial profiles, wishlist priorities, and budgets in these experiments are simulated. The synthetic evaluation uses generated price trajectories; the historical evaluation uses recorded M5 retail prices. Neither demonstrates real consumer savings.
 
-### Synthetic Evaluation
+### Synthetic price scenarios
 
-10,000 simulated financial profiles, 100,044 wishlist items,
-and 600,264 simulated price observations.
+The primary evaluation used 10,000 simulated profiles, 100,044 wishlist items, and 600,264 simulated price observations. Results are from `benchmark_v3_10000_seed42.json`.
 
-| Strategy | Purchase Completion | Priority Achievement |
+| Strategy | Purchase completion | Priority achievement |
 |---|---:|---:|
 | Immediate purchasing | 79.40% | 79.32% |
 | Priority-first purchasing | 81.04% | 85.37% |
@@ -175,32 +109,15 @@ and 600,264 simulated price observations.
 | FinPilot V3 | 88.70% | 91.26% |
 | Perfect-foresight oracle | 89.39% | 92.02% |
 
-Compared with immediate purchasing, FinPilot achieved:
+Compared with immediate purchasing, V3 completed 11.72% more purchases and achieved 15.05% more aggregate priority. A matched-cost comparison found 8.55% lower cost across 3,142 scenarios where the strategies purchased identical item sets. This cost result applies only to that matched subset.
 
-- 11.72% more completed purchases.
-- 15.05% higher aggregate purchase priority.
-- 8.55% lower aggregate purchase cost across 3,142 scenarios
-  where both strategies purchased identical item sets.
+A separate 1,000-profile evaluation used seed 314159. Across both reported synthetic evaluations, there were 11,000 profiles, 109,951 wishlist items, and 659,706 simulated price observations.
 
-An additional 1,000 synthetic scenarios were evaluated using
-a separate random seed.
+### Historical retail-price scenarios
 
-### Historical Retail Price Evaluation
+V4 was evaluated over two separate historical periods. Financial profiles and priorities remained simulated; price trajectories came from sampled store-product histories in the M5 dataset. Each scenario used a 26-week horizon.
 
-The V4 optimizer was evaluated across two separate historical
-periods using simulated financial profiles and real M5 retail
-price trajectories.
-
-Combined evaluation scope:
-
-- 2,000 simulated financial profiles.
-- 20,066 wishlist items.
-- 521,716 sampled historical price observations.
-- 26-week decision horizons.
-- 52,000 rolling-horizon solver calls.
-- Zero observed financial constraint violations.
-
-| Strategy | Backtest Priority | Validation Priority |
+| Strategy | Backtest priority achievement | Validation priority achievement |
 |---|---:|---:|
 | Immediate purchasing | 69.83% | 69.50% |
 | Priority-first purchasing | 72.96% | 73.03% |
@@ -208,73 +125,118 @@ Combined evaluation scope:
 | FinPilot V4 | 85.34% | 85.29% |
 | Perfect-foresight oracle | 85.58% | 85.57% |
 
-FinPilot achieved approximately 99.69% of the oracle's aggregate
-priority score across both historical evaluation periods.
+Across both evaluations, the runs included 2,000 simulated profiles, 20,066 wishlist items, 521,716 sampled price observations, and 52,000 rolling solver calls. The reports recorded zero constraint violations. Rolling V4 achieved 51,324 of the oracle's 51,482 aggregate priority points, approximately 99.69%. The oracle's upper-bound interpretation applies when its optimization problem is solved to optimality.
 
-Historical experiments demonstrated stronger purchase
-prioritization, but did not establish consistent purchase
-cost reductions.
+Historical matched-cost comparisons did not show consistent savings: V4 cost reductions against the baselines ranged from 0.00% to -0.41% across the two runs. Negative values mean V4 spent more on the matched subset. The results support a prioritization comparison for the sampled scenarios; they do not establish future performance or consumer savings.
 
-## Backend Performance
+See [Benchmark Methodology](docs/BENCHMARKS.md) for scenario selection, baselines, seeds, full result tables, and limitations.
 
-### Transaction Ingestion
+## Transaction and API Performance
 
-A local PostgreSQL ingestion benchmark processed 1,000,000
-synthetic transactions across 10,000 financial profiles.
+All measurements below were collected locally. Database ingestion throughput and HTTP request throughput measure different operations and should not be compared directly.
+
+### PostgreSQL transaction ingestion
+
+A bulk-ingestion run inserted one million synthetic transactions across 10,000 profiles in batches of 1,000. Timing includes database service execution and transaction commits; generation time was measured separately.
 
 | Metric | Result |
 |---|---:|
-| Batch size | 1,000 transactions |
-| Ingestion time | 87.98 seconds |
-| Ingestion throughput | 11,366.66 records/sec |
-| Generation + ingestion throughput | 11,113.97 records/sec |
-| Average batch latency | 87.98 ms |
-| p95 batch latency | 98.19 ms |
-| p99 batch latency | 108.67 ms |
-| Duplicate key groups | 0 |
+| Inserted transactions | 1,000,000 |
+| Ingestion time | 87.98 s |
+| Database ingestion throughput | 11,366.66 records/s |
+| Generation plus ingestion throughput | 11,113.97 records/s |
+| Batch latency, p95 | 98.19 ms |
+| Batch latency, p99 | 108.67 ms |
+| Duplicate key groups after initial load | 0 |
 | Replayed transactions | 1,000 |
-| New records inserted during replay | 0 |
+| New rows inserted on replay | 0 |
 
-### Concurrent HTTP Load Testing
+An individual-versus-bulk comparison of 10,000 transactions measured 1,908 versus 11,484 records/s, respectively, or 6.02x throughput for bulk insertion. That latency comparison used ten batches per strategy.
 
-The final local Locust benchmark exercised transaction
-ingestion, transaction retrieval, replay handling, and
-financial analytics endpoints.
+### Concurrent HTTP load test
+
+The final recorded Locust run used 1,000 simulated users for 120 seconds. It exercised transaction ingestion and replay, transaction retrieval, and financial analytics. It did not include optimization endpoints.
 
 | Metric | Result |
 |---|---:|
-| Simulated users | 1,000 |
-| Test duration | 120 seconds |
-| HTTP requests | 98,567 |
-| HTTP throughput | 820.11 requests/sec |
-| Newly submitted transaction records | 412,820 |
-| Failed HTTP requests | 0 |
-| p95 HTTP latency | 1,000 ms |
-| p99 HTTP latency | 1,100 ms |
+| Completed HTTP requests | 98,567 |
+| HTTP throughput | 820.11 requests/s |
+| Request failures | 0 |
+| Average response latency | 822.43 ms |
+| Response latency, p50 | 890 ms |
+| Response latency, p95 | 1,000 ms |
+| Response latency, p99 | 1,100 ms |
+| New transaction records submitted | 412,820 |
 
-The HTTP workload did not include computational optimization
-endpoints. Results represent a local controlled workload,
-not production capacity guarantees.
+The p95 latency was approximately one second; the original sub-500 ms target was not met. The API, load generator, and database ran on one local machine, so these results do not represent distributed production capacity.
 
-## Technology Stack
+See [Benchmark Methodology](docs/BENCHMARKS.md) for environment details, workload configuration, and recorded reports.
 
-| Component | Technology |
-|---|---|
-| Programming language | Python |
-| REST API | FastAPI |
-| Database | PostgreSQL |
-| ORM | SQLAlchemy |
-| Database driver | Psycopg |
-| Constraint optimization | Google OR-Tools CP-SAT |
-| Data processing | Polars, NumPy, Pandas |
-| Columnar storage | Apache Parquet |
-| Input validation | Pydantic |
-| Containerization | Docker Compose |
-| Automated testing | Pytest |
-| HTTP load testing | Locust |
-| Version control | Git |
+## Historical Price Processing
 
-## Getting Started
+The offline pipeline validates and transforms M5 weekly store-item prices, maps retail weeks to dates using the calendar file, converts prices to integer cents, and writes compressed Parquet data. A second script derives price changes, observation gaps, discount-like events, and product-level statistics.
+
+| Measurement | Recorded result |
+|---|---:|
+| Input price observations | 6,841,121 |
+| Store-product series | 30,490 |
+| Processed Parquet size | 1.91 MiB |
+| Raw CSV size | 193.97 MiB |
+| Storage reduction | 99.02% |
+| Ingestion runtime | 1.868 s |
+| Analytics runtime | 0.683 s |
+
+A decrease of at least 10% is classified as a discount-like event. It is inferred from observed prices and does not necessarily indicate an advertised promotion. The storage comparison reflects columnar encoding, repeated values, data types, and compression.
+
+## API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/` | Application information |
+| `GET` | `/health` | Database health check |
+| `POST` | `/api/v1/users` | Create a user |
+| `POST` | `/api/v1/accounts` | Create a financial account |
+| `POST` | `/api/v1/categories` | Create a transaction category |
+| `POST` | `/api/v1/transactions` | Ingest one transaction |
+| `POST` | `/api/v1/transactions/batch` | Ingest a transaction batch |
+| `GET` | `/api/v1/transactions` | Retrieve transactions |
+| `GET` | `/api/v1/analytics/summary` | Income, expenses, and net cash flow |
+| `GET` | `/api/v1/analytics/categories` | Expense category breakdown |
+| `GET` | `/api/v1/analytics/monthly` | Monthly cash flow |
+| `POST` | `/api/v1/optimization/plan` | Simulate a purchase plan |
+| `POST` | `/api/v1/optimization/personalized` | Estimate a profile from transaction history and simulate a plan |
+
+See [API Examples](docs/API_EXAMPLES.md) for request and response examples.
+
+For local API access, start the application as described below, then open Swagger UI at `http://127.0.0.1:8000/docs`. For example, the optimization endpoint accepts a profile and hypothetical price trajectories:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/optimization/plan \
+  -H "Content-Type: application/json" \
+  -d '{
+    "currency": "GBP",
+    "profile": {
+      "monthly_income": 150000,
+      "essential_expenses": 100000,
+      "monthly_savings": 20000,
+      "current_balance": 0
+    },
+    "months": 6,
+    "wishlist": [
+      {
+        "name": "Laptop",
+        "price": 80000,
+        "priority": 5,
+        "deadline": 4,
+        "monthly_prices": [80000, 78000, 75000, 65000, 70000, 80000]
+      }
+    ]
+  }'
+```
+
+Monetary values in API requests are integer minor units; this GBP example represents income of GBP 1,500.00 and a reference laptop price of GBP 800.00. The supplied trajectory is a scenario input, not a price forecast from the service.
+
+## Installation and Local Use
 
 ### Prerequisites
 
@@ -282,7 +244,7 @@ not production capacity guarantees.
 - Docker with Docker Compose
 - Git
 
-### 1. Create a virtual environment
+From the repository root:
 
 ```bash
 python3 -m venv .venv
@@ -290,194 +252,76 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure environment variables
+Copy the example environment file and edit the two settings:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and replace the placeholder database password.
+Set `POSTGRES_PASSWORD` to a local password. Replace `replace_with_local_password` in `DATABASE_URL` with the same value. The URL must remain a valid `postgresql+psycopg` URL. If the password contains URL-reserved characters, percent-encode them in the URL. Keep `.env` local; it is excluded from Git.
 
-Ensure that `POSTGRES_PASSWORD` and the password in
-`DATABASE_URL` match.
-
-### 3. Start PostgreSQL
+Start PostgreSQL, initialize the schema, and run the API:
 
 ```bash
 docker compose up -d --wait
-```
-
-### 4. Initialize the database
-
-```bash
 python3 -m backend.init_db
+python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 5. Start the API
+The server binds to loopback for local use. Interactive API documentation is available at:
 
-```bash
-python3 -m uvicorn backend.main:app \
-  --host 127.0.0.1 --port 8000
-```
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+- Health check: `http://127.0.0.1:8000/health`
 
-Interactive API documentation:
+The API and integration tests require PostgreSQL to be running and its schema initialized.
 
-- Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
-- Health check: http://127.0.0.1:8000/health
+## Tests
 
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | / | Application information |
-| GET | /health | Database health check |
-| POST | /api/v1/users | Create user |
-| POST | /api/v1/accounts | Create financial account |
-| POST | /api/v1/categories | Create transaction category |
-| POST | /api/v1/transactions | Ingest transaction |
-| POST | /api/v1/transactions/batch | Bulk ingestion |
-| GET | /api/v1/transactions | Retrieve transactions |
-| GET | /api/v1/analytics/summary | Financial summary |
-| GET | /api/v1/analytics/categories | Expense breakdown |
-| GET | /api/v1/analytics/monthly | Monthly cash flow |
-| POST | /api/v1/optimization/plan | Simulate purchase scenario |
-| POST | /api/v1/optimization/personalized | Simulate using financial history |
-
-See [API Examples](docs/API_EXAMPLES.md) for example requests.
-
-## Example Purchase Scenario
-
-Consider a user with:
-
-- Monthly income: GBP 1,500.
-- Essential expenses: GBP 1,000.
-- Protected monthly savings: GBP 200.
-- Available monthly purchase budget: GBP 300.
-
-Their wishlist contains:
-
-| Item | Reference Price | Priority | Deadline |
-|---|---:|---:|---:|
-| Laptop | GBP 800 | 5 | Month 4 |
-| Headphones | GBP 100 | 3 | Month 2 |
-| Shoes | GBP 80 | 2 | Month 3 |
-| Holiday | GBP 400 | 4 | Month 6 |
-
-Under an illustrative supplied price scenario, the rolling
-optimizer produced a schedule completing all four purchases
-for GBP 1,185, compared with GBP 1,380 in reference prices.
-
-The simulated schedule maintained a nonnegative available
-balance and preserved the designated monthly savings.
-
-This is an illustrative simulation, not a guarantee of future
-prices or real-world savings.
-
-## Testing
-
-Run the complete automated test suite:
+Run the complete test suite from the repository root:
 
 ```bash
 python3 -m pytest -q
 ```
 
-The PostgreSQL service must be running, and the database
-schema must be initialized before integration tests.
+Tests cover transaction insertion and idempotency, batch rollback and concurrency, database ownership constraints, analytics, API validation, personalized profile estimation, optimization constraints, deadline handling, rolling-horizon information isolation, and solver failure handling.
 
-Use a dedicated local development database, not a production
-financial database.
+## Reproducing Price Analysis and Backtests
 
-Test coverage includes:
+The historical price data is the M5 Forecasting Accuracy dataset. Obtain the required `calendar.csv` and `sell_prices.csv` files from [the Kaggle competition dataset](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data) and place them in `data/raw/`. Dataset access and use remain subject to the source terms; raw and processed data are excluded from this repository.
 
-- Financial constraints and purchase deadlines.
-- Duplicate purchase prevention.
-- Rolling-horizon information isolation.
-- Transaction idempotency.
-- Concurrent transaction submissions.
-- Atomic batch rollback.
-- Database ownership constraints.
-- Financial aggregation accuracy.
-- REST API validation.
-- Personalized financial profile estimation.
-- Strict monetary input validation.
-- Solver failure and infeasibility handling.
-
-## Historical Dataset
-
-Historical price experiments use the M5 Forecasting
-Accuracy dataset.
-
-Dataset source:
-
-https://www.kaggle.com/competitions/m5-forecasting-accuracy/data
-
-Required input files:
-
-- calendar.csv
-- sell_prices.csv
-
-Place the downloaded files in `data/raw/`.
-
-Run:
+Run ingestion and analytics:
 
 ```bash
 python3 price_ingestion.py
 python3 price_analytics.py
 ```
 
-Raw and processed datasets are excluded from version control.
-Dataset access and use remain subject to the original terms.
+Run the historical backtest after generating the processed price data:
 
-## Documentation
+```bash
+python3 historical_backtest.py --profiles 1000 --seed 42
+```
+
+The scripts write JSON reports. Some benchmark runs reuse output filenames; preserve existing reports before rerunning experiments. Exact runtimes or schedules are not guaranteed because hardware and solver configuration affect results.
+
+## Limitations
+
+- This project is intended for local experimentation and technical evaluation, not production use or autonomous financial decisions.
+- Authentication and authorization are not implemented. Use synthetic data only; do not expose the API to untrusted networks or use real financial records.
+- There are no live banking, payment-provider, or retailer integrations.
+- The system does not convert currencies.
+- Personalized profiles use historical averages, while future income, expenses, and prices remain uncertain.
+- Price trajectories supplied to the API are hypothetical inputs. Historical backtests use simulated financial profiles and selected complete historical price series.
+- Historical start-date selection and complete-trajectory requirements may introduce selection bias. Dataset-wide characteristics informed model development.
+- Zero observed constraint violations in recorded benchmarks are not a formal guarantee for every possible input.
+- HTTP load tests exclude optimization endpoints.
+- The oracle has perfect foresight and is not an implementable forecasting strategy.
+- Benchmark measurements are local; several are single runs without confidence intervals. Historical results are retrospective and do not establish performance in future periods or arbitrary product categories.
+- Reruns with current code may differ from historical reports because solver settings and error handling changed during development.
+
+## Detailed Documentation
 
 - [System Architecture](docs/ARCHITECTURE.md)
-- [Benchmark Methodology](docs/BENCHMARKS.md)
-- [API Examples](docs/API_EXAMPLES.md)
-
-## Current Limitations
-
-FinPilot is a research and engineering prototype.
-
-- No production authentication or authorization layer.
-- No live banking or payment-provider integrations.
-- No live retailer price tracking.
-- No production deployment or availability guarantees.
-- No automatic currency conversion.
-- Financial profiles are estimated using historical averages.
-- Optimization responses represent simulated scenarios.
-- Future income, expenses, and prices are uncertain.
-- Historical experiments use simulated financial profiles
-  and selected complete price histories.
-- Individual solver optimality does not imply globally
-  optimal online purchasing decisions.
-- The historical dataset does not establish consumer savings
-  across arbitrary product categories.
-- Concurrent HTTP benchmarks exclude optimization endpoints.
-- Historical benchmark results were recorded during
-  development; subsequent solver configuration and error
-  handling changes may affect exact reproducibility.
-
-The system is intended for local experimentation and
-technical evaluation, not autonomous financial decisions.
-
-## Future Directions
-
-- Secure authentication and authorization.
-- Consent-based financial data integrations.
-- Live price monitoring through supported providers.
-- Adaptive financial forecasting.
-- Installment-aware purchase optimization.
-- Uncertainty-aware purchase planning.
-- Personalized alerts and recommendations.
-- Interactive financial dashboard.
-- Production deployment and observability.
-
-## Project Status
-
-Core backend, financial analytics, historical price processing,
-purchase optimization, and controlled performance evaluation
-implemented.
-
-Production deployment and external integrations remain
-future work.
+- [Benchmark Methodology and Results](docs/BENCHMARKS.md)
+- [API Usage Examples](docs/API_EXAMPLES.md)

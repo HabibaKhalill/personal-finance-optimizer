@@ -48,8 +48,8 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Predictive Financial Intelligence "
-        "and Purchase Optimization Platform"
+        "Financial analytics and constraint-based "
+        "purchase optimization API."
     ),
     lifespan=lifespan,
 )
@@ -88,8 +88,8 @@ def root():
         "application": settings.app_name,
         "version": settings.app_version,
         "description": (
-            "Predictive Financial Intelligence "
-            "and Purchase Optimization Platform"
+            "Financial analytics and constraint-based "
+            "purchase optimization API."
         ),
         "documentation": "/docs",
     }

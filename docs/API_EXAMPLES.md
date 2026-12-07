@@ -1,9 +1,9 @@
 
-# FinPilot — API Usage Examples
+# Personal Finance and Purchase Optimization — API Usage Examples
 
 ## 1. Overview
 
-FinPilot exposes a REST API built with FastAPI.
+The application exposes a REST API built with FastAPI.
 
 Base URL:
 
@@ -645,7 +645,7 @@ permanently delete the local database contents.
 
 ## 20. Usage Boundaries
 
-FinPilot is currently a local engineering prototype.
+This project is a local engineering prototype.
 
 Do not expose the unauthenticated API publicly.
 

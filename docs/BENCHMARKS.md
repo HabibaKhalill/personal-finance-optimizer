@@ -1,9 +1,9 @@
 
-# FinPilot — Performance Benchmarks
+# Personal Finance and Purchase Optimization — Performance Benchmarks
 
 ## 1. Evaluation Overview
 
-FinPilot was evaluated across four independent dimensions:
+The project was evaluated across four independent dimensions:
 
 1. Financial transaction ingestion performance.
 2. Concurrent REST API performance.
@@ -406,12 +406,12 @@ Feasibility rate:
 
 Relative priority improvement:
 
-    (FinPilot priority - Baseline priority)
+    (Rolling strategy priority - Baseline priority)
     / Baseline priority
 
 Matched cost reduction:
 
-    (Baseline cost - FinPilot cost)
+    (Baseline cost - Rolling strategy cost)
     / Baseline cost
 
 Cost comparisons are restricted to scenarios in which
@@ -464,7 +464,7 @@ Compared with immediate purchasing:
 - 9.31 percentage-point improvement in completion.
 - 11.94 percentage-point improvement in priority.
 
-FinPilot V3 achieved approximately 99.17% of the
+Rolling V3 achieved approximately 99.17% of the
 oracle's aggregate priority score.
 
 ### Matched Cost Comparisons
@@ -587,7 +587,7 @@ Relative aggregate priority improvement:
 | Priority | 16.96% |
 | Discount | 6.50% |
 
-FinPilot V4 completed 8,086 purchases, compared with
+Rolling V4 completed 8,086 purchases, compared with
 7,004 for immediate purchasing.
 
 This represents a 15.45% relative increase.
@@ -613,7 +613,7 @@ optimality of the sequential purchasing strategy.
 | Priority | 135 | -0.02% |
 | Discount | 458 | -0.28% |
 
-Negative cost reductions indicate that FinPilot spent
+Negative cost reductions indicate that the rolling strategy spent
 more than the corresponding baseline on the matched subset.
 
 The historical experiment demonstrates improved purchase
@@ -838,7 +838,7 @@ purchase cost reductions.
 Historical experiments do not establish consistent
 purchase cost reductions.
 
-The results support FinPilot's value as an engineering
+The results support the project's value as an engineering
 and optimization research prototype, while leaving
 production deployment and real-world financial validation
 as future work.

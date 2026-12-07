@@ -1,9 +1,9 @@
 
-# FinPilot — System Architecture
+# Personal Finance and Purchase Optimization — System Architecture
 
 ## 1. Architectural Overview
 
-FinPilot follows a modular monolith architecture with
+The project follows a modular monolith architecture with
 separate responsibilities for API routing, business logic,
 data persistence, financial analytics, historical price
 processing, and mathematical optimization.
@@ -69,7 +69,7 @@ flowchart TB
 ## 4. Repository Structure
 
 ```text
-FinPilot/
+personal-finance-optimizer/
 ├── backend/
 │   ├── routers/
 │   │   ├── resources.py
@@ -395,7 +395,7 @@ future price trajectory.
 A realistic sequential decision strategy cannot assume
 that future prices are already known.
 
-FinPilot therefore uses a rolling-horizon simulation.
+The application therefore uses a rolling-horizon simulation.
 
 ```mermaid
 flowchart TD
@@ -574,7 +574,7 @@ of correctness or production readiness.
 
 ## 15. Security and Deployment Boundaries
 
-FinPilot currently operates as a local development and
+The project currently operates as a local development and
 research prototype.
 
 Implemented safeguards include:

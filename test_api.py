@@ -52,7 +52,9 @@ def test_root(client):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json()["application"] == "FinPilot"
+    assert response.json()["application"] == (
+        "Personal Finance and Purchase Optimization"
+    )
 
 
 def test_health(client):

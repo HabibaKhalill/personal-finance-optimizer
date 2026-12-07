@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    app_name: str = "FinPilot"
+    app_name: str = "Personal Finance and Purchase Optimization"
     app_version: str = "0.1.0"
 
     database_url: str
